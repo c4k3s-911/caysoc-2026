@@ -502,6 +502,23 @@ now supplies a read-only governed view (`live: false`, mode `cayscan:governed-lo
 of a live scanner link and runs no offensive tooling. The CayScaN source repo remains at
 `D:\Projects\Hermes_26\Cay_Web_Scan` (legacy host 192.168.7.x, privileged compose — not deployed here).
 
+## CaySoc Global projects (2026-11-29)
+
+Four projects were added to the company (it previously had none), each mapped to the existing
+goals, routines, agent roles and skills:
+
+| Project | Goal | Lead / agents | Routine / skills | Starter task |
+|---|---|---|---|---|
+| Unified Operations Command | Unify CaySoc Global operations | Nomsa Ndlovu; Sipho, Thandi | CSG Ops Heartbeat; paperclip, paperclip-board, para-memory-files | CAY-296 weekly ops brief |
+| Governed Evidence & Approval Pipeline | Governed security & evidence pipeline | Naledi Molefe; Themba, Jabu, Khaya (gated) | paperclip, converting-plans-to-tasks; scope+approval gates | CAY-297 evidence/audit spot-check |
+| 0-Day Telemetry & ZAR Valuation | Unified dashboard and 0Day/ZAR telemetry | Mpho Radebe; Zola (read-only CayScaN), Anele, Thandi | Daily Status Digest, Weekly Portfolio Review | CAY-298 stream/ZAR reconciliation |
+| SA SME Risk & Community Signals | Unify operations + telemetry | Anele Dlamini; Lerato, Themba | converting-plans-to-tasks, paperclip-board; passive/redacted only | CAY-299 service outline |
+
+All starter tasks are `todo`, low priority, assigned, and explicitly instruct agents to report in
+comments/artifacts rather than create new issues. No offensive action is authorised outside the #2
+scope gate. The 10 pre-existing open issues are stale blocked heartbeat duplicates and were left
+untouched.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
