@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import dns from 'dns/promises';
-import { requireRole } from '../governance/auth.js';
+import { requireRole, optionalAuth } from '../governance/auth.js';
 import { recordAudit, listFindings } from '../governance/store.js';
 import * as assetsStore from '../assets/store.js';
 import * as complianceStore from '../compliance/store.js';
@@ -45,6 +45,72 @@ function latestByClient(snapshots) {
 }
 
 router.get('/health', (_req, res) => res.json({ ok: true, module: 'caysoc-sme-risk-pulse', mode: 'passive' }));
+
+// Client portal: board/operator see all clients; a `client` role token may
+// only see its own company. Reports are aggregate-only — never raw findings.
+function portalAllowed(req, client) {
+  const gov = req.gov || {};
+  if (['board', 'operator'].includes(gov.role)) return true;
+  return gov.role === 'client' && String(gov.company || '').toLowerCase() === String(client.name || '').toLowerCase();
+}
+
+router.get('/portal', optionalAuth, (_req, res) => {
+  const db = store.read();
+  const latest = latestByClient(db.snapshots);
+  const clients = db.clients.filter(c => portalAllowed(_req, c)).map(c => {
+    const s = latest[c.id];
+    return {
+      id: c.id, name: c.name, domain: c.domain, owner: c.owner, pack: c.pack,
+      assessed: !!s,
+      score: s?.score ?? null, grade: s?.grade ?? null,
+      zarExposure: s?.zarExposure ?? 0,
+      assessedAt: s?.at ?? null,
+    };
+  });
+  res.json({ governed: true, public_detail: false, role: _req.gov?.role || 'public', clients });
+});
+
+router.get('/portal/:id', optionalAuth, (req, res) => {
+  const db = store.read();
+  const client = db.clients.find(c => c.id === req.params.id);
+  if (!client) return res.status(404).json({ error: 'not_found' });
+  if (!portalAllowed(req, client)) return res.status(403).json({ error: 'forbidden' });
+  const trend = db.snapshots.filter(s => s.clientId === client.id).slice().reverse();
+  const latest = trend[0] || null;
+  res.json({
+    governed: true,
+    public_detail: false,
+    client: { id: client.id, name: client.name, domain: client.domain, owner: client.owner, pack: client.pack },
+    latest: latest ? {
+      score: latest.score, grade: latest.grade, at: latest.at,
+      zarExposure: latest.zarExposure,
+      usdExposure: Math.round(latest.zarExposure / Number(process.env.FX_USD_ZAR || 18.5)),
+      factors: (latest.factors || []).slice(0, 10),
+      assetsAssessed: latest.assetsAssessed ?? 0,
+    } : null,
+    trend: trend.slice(0, 12).map(s => ({ at: s.at, score: s.score, grade: s.grade, zarExposure: s.zarExposure })),
+  });
+});
+
+router.get('/portal/:id/report', optionalAuth, (req, res) => {
+  const db = store.read();
+  const client = db.clients.find(c => c.id === req.params.id);
+  if (!client) return res.status(404).json({ error: 'not_found' });
+  if (!portalAllowed(req, client)) return res.status(403).json({ error: 'forbidden' });
+  const trend = db.snapshots.filter(s => s.clientId === client.id).slice().reverse();
+  const latest = trend[0];
+  if (!latest) return res.status(404).json({ error: 'no_assessment' });
+  const assessment = {
+    clientId: client.id, clientName: client.name, assessedAt: latest.at,
+    score: latest.score, grade: latest.grade, factors: latest.factors || [],
+    zarExposure: latest.zarExposure,
+    usdExposure: Math.round(latest.zarExposure / Number(process.env.FX_USD_ZAR || 18.5)),
+    fx: Number(process.env.FX_USD_ZAR || 18.5),
+    assetsAssessed: latest.assetsAssessed ?? 0, controlledFindings: latest.controlledFindings ?? 0,
+    note: 'Passive assessment: DNS, TLS metadata, response headers and governed internal registers.',
+  };
+  res.type('text/markdown').send(report(client, assessment, trend));
+});
 
 router.get('/clients', READ, (_req, res) => res.json({ clients: store.read().clients }));
 

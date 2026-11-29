@@ -189,6 +189,19 @@
       </div>
     </div>
   </section>
+  <section><h2>Agent SLO &amp; model failover</h2>
+    <div class="opsbar">
+      <span class="muted" id="sloRole">read-only · token above enables failover</span>
+      <span class="pill" id="sloHealth">—</span>
+      <button id="sloRefresh" type="button">Reload</button>
+      <button id="sloApply" type="button">Failover now</button>
+    </div>
+    <div class="govkpis" id="sloKpis"></div>
+    <div class="govgrid">
+      <div class="govpanel"><h3>Per-agent SLO (24 h)</h3><div id="sloAgents"></div></div>
+      <div class="govpanel"><h3>Model health &amp; recommendation</h3><div id="sloModels"></div><div id="sloRec"></div></div>
+    </div>
+  </section>
   <section><h2>Shadow Assets · passive exposure monitor</h2>
     <div class="opsbar">
       <span class="muted" id="assetRole">uses the governance token above</span>
@@ -279,6 +292,20 @@
         </div>
       </div>
       <div class="govpanel"><h3>Latest assessment &amp; fixes</h3><div id="riskDetail"></div><div id="riskReportOut"></div></div>
+    </div>
+  </section>
+  <section><h2>Client Portal · read-only governed view</h2>
+    <div class="opsbar">
+      <span class="muted" id="portalRole">board/operator token, or a client-scoped token</span>
+      <span class="pill" id="portalHealth">—</span>
+      <select id="portalClient"></select>
+      <button id="portalRefresh" type="button">Reload</button>
+      <button id="portalReport" type="button">Client report</button>
+    </div>
+    <div class="govkpis" id="portalKpis"></div>
+    <div class="govgrid">
+      <div class="govpanel"><h3>Portfolio</h3><div id="portalList"></div></div>
+      <div class="govpanel"><h3>Selected client · prioritised fixes</h3><div id="portalDetail"></div><div id="portalReportOut"></div></div>
     </div>
   </section>
   <footer>
@@ -519,7 +546,7 @@ document.getElementById('govRefresh').addEventListener('click', loadGov);
 document.getElementById('govToken').addEventListener('change', e => {
   const v = e.target.value.trim();
   if (v) sessionStorage.setItem('csgGovToken', v); else sessionStorage.removeItem('csgGovToken');
-  loadGov(); loadOps(); loadAssets(); loadCompliance(); loadCommunity(); loadRisk();
+  loadGov(); loadOps(); loadAssets(); loadCompliance(); loadCommunity(); loadRisk(); loadSlo(); loadPortal();
 });
 if (govTok()) document.getElementById('govToken').value = govTok();
 
@@ -995,7 +1022,113 @@ document.getElementById('rcAdd').addEventListener('click', async () => {
   } catch (e) { alert('Add client failed: ' + e.message); }
 });
 
-connect(); load(); loadGov(); loadOps(); loadAssets(); loadCompliance(); loadCommunity(); loadRisk();
+/* ---------- agent SLO & failover ---------- */
+async function sloApi(p, opts = {}) {
+  const r = await fetch('/api/csg/ops' + p, { ...opts, headers: govHeaders(), cache: 'no-store' });
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).error || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+let sloSelectedModel = null;
+async function loadSlo() {
+  try {
+    const s = await sloApi('/slo');
+    document.getElementById('sloRole').textContent = govTok() ? 'authorized · failover enabled' : 'read-only · token above enables failover';
+    const h = document.getElementById('sloHealth');
+    h.className = 'pill ' + (s.breached ? 'off' : s.degraded ? 'warn' : 'live');
+    h.textContent = '● SLO ' + INT(s.portfolioSuccess) + '% · ' + INT(s.breached) + ' breached';
+    document.getElementById('sloKpis').innerHTML =
+      govKpi('Portfolio success', INT(s.portfolioSuccess) + '%', '#22c55e') +
+      govKpi('Agents healthy', INT(s.agents.filter(a => a.sla === 'healthy').length) + ' / ' + INT(s.agents.length), '#1a73e8') +
+      govKpi('SLA breached', INT(s.breached), '#ef4444') +
+      govKpi('Model routes', INT(s.models.length), '#f59e0b');
+    document.getElementById('sloAgents').innerHTML = s.agents.length
+      ? '<table><thead><tr><th>Agent</th><th>Model</th><th>Runs</th><th>Success</th><th>p95</th><th>SLA</th></tr></thead><tbody>' + s.agents.map(a => `<tr>
+          <td>${esc(a.name)}</td><td><span class="mini" style="margin:0">${esc(String(a.model || '—').split('/').pop())}</span></td>
+          <td>${INT(a.runs24h)}</td><td>${INT(a.successRate)}%</td><td>${a.p95DurationSec === null ? '—' : INT(a.p95DurationSec) + 's'}</td>
+          <td><span class="sevpill ${a.sla === 'healthy' ? 'current' : a.sla === 'degraded' ? 'stale' : 'critical'}">${esc(a.sla)}</span></td></tr>`).join('') + '</tbody></table>'
+      : '<div class="govhint">No agent data.</div>';
+    document.getElementById('sloModels').innerHTML = s.models.length
+      ? '<table><thead><tr><th>Model</th><th>Runs</th><th>Success</th><th>Avg</th></tr></thead><tbody>' + s.models.map(m => `<tr>
+          <td>${esc(m.model)}</td><td>${INT(m.runs)}</td><td>${INT(m.successRate)}%</td><td>${m.avgDurationSec === null ? '—' : INT(m.avgDurationSec) + 's'}</td></tr>`).join('') + '</tbody></table>'
+      : '<div class="govhint">No model data.</div>';
+    sloSelectedModel = s.failover.recommended || s.failover.currentModel;
+    document.getElementById('sloRec').innerHTML = `<div class="healthrow" style="margin-top:10px">
+      <span class="tag">current ${esc(s.failover.currentModel || '—')} · ${INT(s.failover.currentRate)}%</span>
+      <span class="tag ${s.failover.recommended ? 'warn' : 'ok'}">${s.failover.recommended ? 'recommend ' + esc(s.failover.recommended) : 'no better model'}</span>
+      <span class="muted">${esc(s.failover.reason)}</span>
+      <span class="tag">auto ${s.state?.auto === false ? 'off' : 'on'} · cooldown ${s.coolDownOk ? 'ok' : 'active'}</span></div>`;
+  } catch (e) {
+    document.getElementById('sloHealth').textContent = '● UNAVAILABLE';
+  }
+}
+document.getElementById('sloRefresh').addEventListener('click', loadSlo);
+document.getElementById('sloApply').addEventListener('click', async () => {
+  if (!govTok()) return alert('Enter an operator/board token above first.');
+  if (!sloSelectedModel) return alert('No model to fail over to.');
+  try {
+    const r = await sloApi('/failover/apply', { method: 'POST', body: JSON.stringify({ model: sloSelectedModel }) });
+    document.getElementById('sloRec').innerHTML += `<div class="govhint">Failover applied: ${esc(r.model)} to ${INT(r.changed)} agents.</div>`;
+    await loadSlo();
+  } catch (e) { alert('Failover failed: ' + e.message); }
+});
+
+/* ---------- client portal ---------- */
+async function portalApi(p, opts = {}) {
+  const r = await fetch('/api/csg/risk' + p, { ...opts, headers: govHeaders(), cache: 'no-store' });
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).error || m; } catch {} throw new Error(m); }
+  const ct = r.headers.get('content-type') || '';
+  return ct.includes('json') ? r.json() : r.text();
+}
+let portalId = null;
+async function loadPortal() {
+  try {
+    const p = await portalApi('/portal');
+    document.getElementById('portalRole').textContent = 'role ' + esc(p.role) + ' · aggregate-only';
+    document.getElementById('portalHealth').textContent = '● ' + INT(p.clients.length) + ' CLIENTS';
+    document.getElementById('portalKpis').innerHTML =
+      govKpi('Clients', INT(p.clients.length), '#1a73e8') +
+      govKpi('Assessed', INT(p.clients.filter(c => c.assessed).length), '#22c55e') +
+      govKpi('High / F grade', INT(p.clients.filter(c => ['D', 'F'].includes(c.grade)).length), '#ef4444') +
+      govKpi('Total ZAR exposure', ZAR(p.clients.reduce((n, c) => n + (c.zarExposure || 0), 0)), '#f59e0b');
+    document.getElementById('portalList').innerHTML = p.clients.length
+      ? '<table><thead><tr><th>Client</th><th>Pack</th><th>Grade</th><th>ZAR exposure</th></tr></thead><tbody>' + p.clients.map(c => `<tr>
+          <td>${esc(c.name)}<span class="mini">${esc(c.domain || '—')} · ${esc(c.owner || '—')}</span></td>
+          <td>${esc(c.pack)}</td><td>${c.grade ? gradePill(c.grade) : '—'}</td><td>${ZAR(c.zarExposure)}</td></tr>`).join('') + '</tbody></table>'
+      : '<div class="govhint">No clients visible for this token.</div>';
+    const sel = document.getElementById('portalClient');
+    const prev = sel.value;
+    sel.innerHTML = p.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    if (prev && p.clients.some(c => c.id === prev)) sel.value = prev;
+    if (!portalId && p.clients.length) portalId = sel.value;
+    if (portalId) await loadPortalDetail(portalId);
+  } catch (e) {
+    document.getElementById('portalHealth').textContent = '● UNAVAILABLE';
+    document.getElementById('portalDetail').innerHTML = '<div class="govhint">Portal unavailable (token rejected).</div>';
+  }
+}
+async function loadPortalDetail(id) {
+  const d = await portalApi('/portal/' + id);
+  const l = d.latest;
+  document.getElementById('portalDetail').innerHTML = !l
+    ? '<div class="govhint">No assessment yet — run one in the Risk Pulse section above.</div>'
+    : `<div class="healthrow" style="margin-bottom:8px">${gradePill(l.grade)} <strong>${INT(l.score)}/100</strong>
+        <span class="tag">${ZAR(l.zarExposure)} exposure</span><span class="tag">${INT(l.assetsAssessed)} assets</span>
+        <span class="muted">${esc(String(l.at).slice(0, 19).replace('T', ' '))} SAST</span></div>` +
+      (l.factors.length ? '<table><thead><tr><th>Priority</th><th>Finding</th><th>Action</th></tr></thead><tbody>' + l.factors.map(f => `<tr>
+        <td><span class="sevpill ${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.detail)}</td><td>${esc(f.action)}</td></tr>`).join('') + '</tbody></table>' : '<div class="govhint">No findings from passive checks.</div>') +
+      `<div class="healthrow" style="margin-top:8px">${d.trend.slice(-8).map(t => `<span class="tag">${esc(String(t.at).slice(5, 10))} ${INT(t.score)}</span>`).join('')}</div>`;
+}
+document.getElementById('portalClient').addEventListener('change', e => { portalId = e.target.value; loadPortalDetail(portalId); });
+document.getElementById('portalRefresh')?.addEventListener?.('click', loadPortal);
+document.getElementById('portalReport').addEventListener('click', async () => {
+  if (!portalId) return;
+  try {
+    const text = await portalApi('/portal/' + portalId + '/report');
+    document.getElementById('portalReportOut').innerHTML = '<div class="tracebox">' + esc(text) + '</div>';
+  } catch (e) { alert('Report unavailable: ' + e.message); }
+});
+
+connect(); load(); loadGov(); loadOps(); loadAssets(); loadCompliance(); loadCommunity(); loadRisk(); loadSlo(); loadPortal();
 </script>
 </body>
 </html>

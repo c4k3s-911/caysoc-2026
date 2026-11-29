@@ -6,6 +6,7 @@ import { recordAudit } from '../governance/store.js';
 import * as client from './client.js';
 import { listOpencodeProcesses } from './procs.js';
 import { analyzeAgents, buildAlerts, opsSummary } from './analysis.js';
+import { buildSLO, recommend, canRotate, rotate, setCacheBust, sloState } from './slo.js';
 
 const router = Router();
 // Read-only ops data is visible on the private dashboard without a token;
@@ -16,6 +17,7 @@ const TRACE = requireRole('board', 'operator');
 
 const CACHE_MS = Number(process.env.OPS_CACHE_MS || 10000);
 let cache = { at: 0, data: null };
+setCacheBust(() => { cache.at = 0; });
 
 function readQuota() {
   try {
@@ -73,6 +75,25 @@ router.get('/runs', READ, async (req, res) => {
 router.get('/models', READ, async (_req, res) => {
   try { res.json({ models: (await snapshot()).analysis.models }); }
   catch (e) { res.status(502).json({ error: String(e && e.message || e) }); }
+});
+
+router.get('/slo', READ, async (_req, res) => {
+  try {
+    const s = await snapshot();
+    const slo = buildSLO(s.analysis);
+    res.json({ ...slo, failover: recommend(slo, sloState().currentModel || slo.agents[0]?.model), coolDownOk: canRotate(slo.state) });
+  } catch (e) { res.status(502).json({ error: String(e && e.message || e) }); }
+});
+
+router.post('/failover/apply', WRITE, async (req, res) => {
+  const dryRun = !!req.body?.dryRun;
+  const s = await snapshot(true);
+  const slo = buildSLO(s.analysis);
+  const target = String(req.body?.model || '').trim() || recommend(slo, sloState().currentModel).recommended;
+  if (!target) return res.status(400).json({ error: 'no_target_model' });
+  if (!dryRun && !canRotate(slo.state)) return res.status(429).json({ error: 'failover_cooldown', state: slo.state });
+  try { res.json(await rotate(target, req.gov, dryRun)); }
+  catch (e) { res.status(502).json({ error: 'failover_failed', message: String(e && e.message || e) }); }
 });
 
 router.get('/alerts', READ, async (_req, res) => {
@@ -156,5 +177,22 @@ router.post('/model/rotate', WRITE, async (req, res) => {
   cache.at = 0;
   res.json({ from: from || '(all)', to, dryRun, changed: results.length, results });
 });
+
+// Automatic failover: every 5 minutes, if the current model is clearly worse
+// than an alternative with enough history, rotate the fleet once per cooldown.
+if (process.env.OPS_AUTO_FAILOVER !== '0') {
+  setInterval(async () => {
+    try {
+      const state = sloState();
+      if (!canRotate(state)) return;
+      const s = await snapshot(true);
+      const slo = buildSLO(s.analysis);
+      const rec = recommend(slo, state.currentModel || slo.agents[0]?.model);
+      if (!rec.recommended) return;
+      const result = await rotate(rec.recommended, { name: 'auto-failover', role: 'system' }, false);
+      console.log('[ops] automatic failover', rec.recommended, 'agents', result.changed, rec.reason);
+    } catch { /* next tick retries */ }
+  }, Number(process.env.OPS_FAILOVER_INTERVAL_MS || 300000)).unref();
+}
 
 export default router;

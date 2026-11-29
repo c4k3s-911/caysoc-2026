@@ -519,6 +519,24 @@ comments/artifacts rather than create new issues. No offensive action is authori
 scope gate. The 10 pre-existing open issues are stale blocked heartbeat duplicates and were left
 untouched.
 
+## Client portal & agent SLO/failover (2026-11-29)
+
+- **Client portal** (`/api/csg/risk/portal`, `/portal/:id`, `/portal/:id/report`): read-only,
+  aggregate-only view for the SME Risk Pulse module. A board/operator token sees all clients; a
+  `client` role token with a `company` claim sees only its matching client. No raw governed
+  findings or findings detail are exposed. Dashboard section "Client Portal" has a client picker,
+  grade/ZAR KPIs, prioritised fixes and a report viewer.
+- **Agent SLO & failover** (`/api/csg/ops/slo`, `POST /api/csg/ops/failover/apply`): per-agent
+  24 h success rate, p95 duration, SLA state, per-model health and a failover recommendation.
+  `POST .../failover/apply` accepts `{ model, dryRun }`. Automatic failover runs every 5 minutes
+  (`OPS_AUTO_FAILOVER=0` disables) and rotates the fleet only when an alternative has >=5 runs and
+  improves success by >=10%, with a 30-minute cooldown (`OPS_FAILOVER_COOLDOWN_MS`). Rotations are
+  audited and recorded in `~/caysoc/governance-data/slo-state.json`.
+
+Current state: SLO 6% over historical runs with all external providers exhausted, **no better
+model recommended** — so auto-failover correctly does nothing rather than churning between dead
+routes. Portal shows one client (CaySoc Global, grade C, R 407 000 exposure).
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
