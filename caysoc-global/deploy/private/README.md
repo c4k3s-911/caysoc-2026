@@ -596,6 +596,16 @@ Related hardening: the OpenJarvis Ollama container was bound to `0.0.0.0:11434`;
 (`~/OpenJarvis/deploy/docker/docker-compose.yml`) now maps `127.0.0.1:11434:11434`, preserving
 the private-only posture. A backup of the compose is `docker-compose.yml.before-loopback`.
 
+### Timeout test on llama.cpp (2026-11-29)
+
+A test agent (Zola Mabaso) was switched to `llamacpp/llama3.2-1b` with `timeoutSec: 1800`,
+`graceSec: 300` and a 2-hour heartbeat. The run still ended `timed_out` after ~1800 s with **zero
+tool calls**; enabling `--jinja` did not help (a follow-up run failed `adapter_failed`, again with
+zero tool calls). The 1B GGUF advertises `completion` but not usable tool calling, and prompt
+processing is ~17 tokens/s, so a longer timeout cannot rescue it. Zola was restored to
+`freellmapi/kilo-auto` with `timeoutSec: 600`. llama.cpp remains installed and configured as a
+last-resort provider, but it needs a tool-capable model and more CPU/GPU before agents can use it.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
