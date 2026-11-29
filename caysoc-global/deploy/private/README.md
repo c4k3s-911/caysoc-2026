@@ -556,6 +556,28 @@ Incident note: during this work `npm ci` in the aggregator entrypoint wiped the 
 `node_modules` and hung on the registry. Modules were restored from the local copy and the compose
 command changed to start `node src/server.js` directly.
 
+## Per-agent model assignment (2026-11-29)
+
+Because no single free route can carry the whole fleet, the 11 agents were split across seven
+working FreeLLMAPI models (each verified with `opencode run`):
+
+| Agent | Model | Rationale |
+|---|---|---|
+| Sipho Nkosi (CEO/intake), Lerato Khumalo (delivery) | `claude-opus-4-5` | strongest reasoning for intake and planning |
+| Thandi Mahlangu (PM), Themba Nkosi (evidence/reporting) | `claude-sonnet-4-5` | balanced workhorse for portfolio and reports |
+| Nomsa Ndlovu (ops/routines), Khaya Zulu (gated lab) | `claude-haiku-4-5` | faster, cheaper for routine work |
+| Naledi Molefe (QA gate), Jabu Sithole (trust) | `nemotron-3.5-lightning` | different upstream route |
+| Mpho Radebe (dashboard metrics) | `free-router` | router spreads load |
+| Zola Mabaso (read-only CayScaN recon) | `kilo-auto` | router; completed a 5-tool heartbeat successfully |
+| Anele Dlamini (Isibani research) | `auto` | router for varied research tasks |
+
+Only these seven models are exposed in OpenCode's config; all failing candidates were removed.
+Stress testing showed a 240 s timeout was too short for tool-heavy runs, so core agents now use
+`timeoutSec: 600, graceSec: 60` (one-time session-resume reset is expected after a fingerprint
+change). At the time of writing only one of three verification heartbeats completed cleanly — the
+limited routes still throttle — so per-agent diversity spreads load but does not remove the need
+for a credited provider.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
