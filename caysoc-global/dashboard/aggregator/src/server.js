@@ -13,6 +13,7 @@ import govRoutes from './governance/routes.js';
 import opsRoutes from './ops/routes.js';
 import assetsRoutes from './assets/routes.js';
 import complianceRoutes from './compliance/routes.js';
+import llmProxyRoutes from './llmproxy/routes.js';
 import communityRoutes from './community/routes.js';
 import riskRoutes from './risk/routes.js';
 
@@ -158,6 +159,7 @@ app.use('/api/csg/assets', assetsRoutes);
 app.use('/api/csg/compliance', complianceRoutes);
 app.use('/api/csg/community', communityRoutes);
 app.use('/api/csg/risk', riskRoutes);
+app.use('/api/csg/llm', llmProxyRoutes);
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/api/csg/dashboard/live' });

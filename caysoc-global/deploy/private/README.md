@@ -537,6 +537,25 @@ Current state: SLO 6% over historical runs with all external providers exhausted
 model recommended** — so auto-failover correctly does nothing rather than churning between dead
 routes. Portal shows one client (CaySoc Global, grade C, R 407 000 exposure).
 
+## Model-route investigation (2026-11-29, continued)
+
+Groq and OpenRouter's free Featherless model are the only attached providers that still generate
+completions, but neither works through OpenCode V1: OpenCode requests 32000 output tokens, which
+Groq rejects as context overflow and OpenRouter rejects as "can only afford 9" credits. A loopback
+LLM proxy (`dashboard/aggregator/src/llmproxy/routes.js`, `/api/csg/llm/health`) was added to cap
+`max_tokens` at 4096, but the overflow is on **input** context and the OpenRouter limit is account
+credit, so the cap does not help. OpenCode V1 also ignores the V2 `providers` schema where model
+`limit.output` would be set.
+
+Conclusion: no free route can sustain the fleet. The last known-good config
+(`freellmapi/claude-sonnet-4-5`) was restored, agents cleared to `idle`, and automatic failover left
+enabled but with **no candidate** (it deliberately does nothing). Genuine continuous autonomy
+requires a paid OpenCode Go subscription or a credited provider key.
+
+Incident note: during this work `npm ci` in the aggregator entrypoint wiped the bind-mounted
+`node_modules` and hung on the registry. Modules were restored from the local copy and the compose
+command changed to start `node src/server.js` directly.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.

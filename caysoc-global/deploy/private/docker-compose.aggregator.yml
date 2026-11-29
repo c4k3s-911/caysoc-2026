@@ -24,8 +24,9 @@ services:
       - /home/cx/caysoc/0days:/data/0days:ro
       - /home/cx/caysoc/governance-data:/data/governance
       - /proc:/host/proc:ro
-    command: >
-      sh -lc "npm ci --omit=dev --no-audit --no-fund >/dev/null 2>&1 || npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1; exec node src/server.js"
+    # node_modules lives in the bind mount. npm ci wiped it and hung on the
+    # registry during a 2026-11-29 incident; start node directly instead.
+    command: node src/server.js
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4310/health >/dev/null 2>&1 || exit 1"]
       interval: 30s
