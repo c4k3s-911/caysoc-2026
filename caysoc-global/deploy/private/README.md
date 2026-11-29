@@ -444,6 +444,31 @@ afterwards. Before the first run, 19 stuck live runs were cancelled and the flee
 watcher is armed for the next reset. Verified due times after staggering: 00:28, 00:36, 00:44 and
 00:52 UTC — exactly eight minutes apart.
 
+## Agents on FreeLLMAPI (2026-11-29)
+
+OpenCode's free tier kept exhausting, so the Paperclip fleet was switched to the local
+FreeLLMAPI service (`freellmapi-freellmapi-1`, `127.0.0.1:3001`, loopback only). All 11 agents
+now use `freellmapi/nemotron-3-ultra-550b`; that model handled OpenCode's large tool-using
+prompt, while `qwen3.8-27b` was too small and most other FreeLLMAPI routes were rate-limited or
+had misconfigured upstream keys.
+
+Setup:
+- Provider config lives at `/paperclip/.config/opencode/opencode.json` inside the
+  `caysoc_paperclip_data` volume (durable). Template: `deploy/private/opencode-config.json`.
+- The unified API key is in the FreeLLMAPI SQLite DB:
+  `settings.key = 'unified_api_key'` in `/app/server/data/freeapi.db`. Replace
+  `REPLACE_WITH_FREELLMAPI_UNIFIED_KEY` in the template with that value before copying it to the
+  host. Never commit the real key.
+- Activation: copy the config into the running container
+  (`docker cp opencode-config.json paperclip:/paperclip/.config/opencode/opencode.json`), then
+  set each agent's `adapterConfig.model` to `freellmapi/nemotron-3-ultra-550b` (timeout 240 s,
+  grace 30 s).
+
+Verified: `opencode models` lists both FreeLLMAPI models, and heartbeat
+`4fded776-e036-41df-8fe9-326022136efb` completed `succeeded` with 14 tool calls and liveness
+`advanced`. Paperclip's container memory limit was raised from 3 GB to 4 GB after an OOM during
+the switch.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.

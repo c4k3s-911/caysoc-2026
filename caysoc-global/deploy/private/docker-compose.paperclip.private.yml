@@ -41,7 +41,7 @@ services:
       timeout: 10s
       retries: 5
       start_period: 180s
-    mem_limit: 3g
+    mem_limit: 4g
 
 volumes:
   caysoc_paperclip_data:
