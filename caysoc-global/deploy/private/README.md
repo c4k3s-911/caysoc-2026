@@ -423,6 +423,24 @@ two hours before throttling. Real continuous autonomy requires an OpenCode Go su
 paid provider API key. Until then the watcher will resume the fleet after each quota reset and the
 fleet will be paused again when it is exhausted.
 
+### Heartbeat staggering (2026-11-29)
+
+All four core agents were firing at the same instant and timing out together. The scheduler has
+no phase/offset setting — the next run is simply `lastHeartbeatAt + intervalSec` — so the fix is
+to write staggered `last_heartbeat_at` values directly into the embedded Postgres. The four agents
+now wake 8 minutes apart (Sipho +0, Thandi +8, Naledi +16, Nomsa +24 minutes).
+
+The repeatable helper is `deploy/private/stagger-heartbeats.sh`. Copy it to the host and run it
+after `caysoc-import.mjs` or any time the timers need re-phasing:
+
+```
+bash ~/caysoc/paperclip/stagger-heartbeats.sh
+```
+
+It uses a throwaway container against the `caysoc_paperclip_data` volume, so it needs
+`DOCKER_HOST=unix:///run/docker.sock` (see the reboot note above). Before staggering, the 19
+stuck live runs were cancelled and the fleet paused; the quota watcher is armed for the next reset.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
