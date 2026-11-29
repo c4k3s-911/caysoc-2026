@@ -469,6 +469,39 @@ Verified: `opencode models` lists both FreeLLMAPI models, and heartbeat
 `advanced`. Paperclip's container memory limit was raised from 3 GB to 4 GB after an OOM during
 the switch.
 
+## Multi-provider OpenCode config (2026-11-29)
+
+`deploy/private/opencode-config.json` is a **template**: every external provider uses a
+placeholder key. The live config on the host is
+`/paperclip/.config/opencode/opencode.json` inside the `caysoc_paperclip_data` volume and holds
+the real credentials; the template must never contain them.
+
+Keys were supplied in `C:\Users\cakes\OneDrive\Desktop\LOGINS2026.txt`. Provider checks:
+
+| Provider | Result |
+|---|---|
+| OpenRouter | key valid, **zero credits** |
+| DeepSeek | key valid, **Insufficient Balance** |
+| Z.ai | key valid, **Insufficient balance / no resource package** |
+| OpenAI | key valid, **no credits remaining** |
+| Free.ai | worked once, then **daily free pool exhausted** (402) |
+| Groq | valid but context overflow on OpenCode's 32k prompt |
+| Mistral / Typhoon / Nara / InkStone / omniroute | unusable (empty catalog, TLS/DNS error, or unavailable) |
+| **FreeLLMAPI (local)** | working — rotating free routes |
+| Ollama (local) | available but 1B model too weak for agent work |
+
+The fleet is therefore pinned to `freellmapi/claude-sonnet-4-5` (verified heartbeat with 23
+tool calls, status `succeeded`) with `timeoutSec: 240, graceSec: 30`. All 11 agents are active.
+
+## CayScaN dashboard card (2026-11-29)
+
+No CayScaN service is deployed on this host and no live CayScaN API is configured, so the card had
+been showing stale mock numbers from 8 November. `dashboard/aggregator/src/adapters/cayscan-local.js`
+now supplies a read-only governed view (`live: false`, mode `cayscan:governed-local`) built from the
+#1 findings, #6 dark-web signals and #9 assets. The card status is `monitored`; it makes no claim
+of a live scanner link and runs no offensive tooling. The CayScaN source repo remains at
+`D:\Projects\Hermes_26\Cay_Web_Scan` (legacy host 192.168.7.x, privileged compose — not deployed here).
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.

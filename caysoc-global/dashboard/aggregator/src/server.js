@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { buildZerodayMetrics } from './zerodays.js';
 import { buildPaperclipMetrics, discoverCompany } from './adapters/paperclip.js';
 import { buildCayscanMetrics } from './adapters/cayscan.js';
+import { buildLocalCayscanView } from './adapters/cayscan-local.js';
 import govRoutes from './governance/routes.js';
 import opsRoutes from './ops/routes.js';
 import assetsRoutes from './assets/routes.js';
@@ -117,7 +118,24 @@ async function buildOverview() {
       base.adapters = base.adapters || {}; base.adapters.cayscan = cs;
       modes.push(cs.ok ? 'cayscan:ok' : 'cayscan:degraded');
     } catch (e) { base.adapters = base.adapters || {}; base.adapters.cayscan = { enabled:true, error:String(e&&e.message||e) }; modes.push('cayscan:error'); }
-  } else modes.push('cayscan:pending');
+  } else {
+    // No live CayScaN endpoint on this host — expose governed read-only
+    // aggregates instead of stale mock counters, and say so explicitly.
+    base.adapters = base.adapters || {};
+    base.adapters.cayscan = buildLocalCayscanView();
+    const cs = base.adapters.cayscan.summary;
+    base.streams = (base.streams || []).map(s => s.id === 'cayscan' ? {
+      ...s,
+      status: 'monitored',
+      cayscan: cs,
+      alerts: { critical: cs.severity.critical, high: cs.severity.high },
+      agents: { active: 0, total: 0 },
+      tasks: { in_progress: 0, blocked: 0 },
+      last_updated: new Date().toISOString(),
+      note: 'Read-only governed aggregates; no live CayScaN API configured.',
+    } : s);
+    modes.push('cayscan:governed-local');
+  }
 
   base._mode = modes.join(';');
   return base;
