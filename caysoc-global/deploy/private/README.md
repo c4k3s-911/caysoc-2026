@@ -438,8 +438,11 @@ bash ~/caysoc/paperclip/stagger-heartbeats.sh
 ```
 
 It uses a throwaway container against the `caysoc_paperclip_data` volume, so it needs
-`DOCKER_HOST=unix:///run/docker.sock` (see the reboot note above). Before staggering, the 19
-stuck live runs were cancelled and the fleet paused; the quota watcher is armed for the next reset.
+`DOCKER_HOST=unix:///run/docker.sock` (see the reboot note above). **The helper stops Paperclip
+first**, so its embedded Postgres is not running against the same data directory, then restarts it
+afterwards. Before the first run, 19 stuck live runs were cancelled and the fleet paused; the quota
+watcher is armed for the next reset. Verified due times after staggering: 00:28, 00:36, 00:44 and
+00:52 UTC — exactly eight minutes apart.
 
 ## Secrets / governance
 

@@ -15,6 +15,9 @@ INTERVAL_SEC="${CAYSOC_HEARTBEAT_INTERVAL_SEC:-1800}"
 # Minutes after "now" each agent should next wake. Keep >= typical run length.
 PAPERCLIP_BASE_URL="${CAYSOC_PAPERCLIP_URL:-http://127.0.0.1:3100}"
 
+# Stop Paperclip first: its embedded Postgres owns this data directory. Two
+# postgres processes on the same data dir would corrupt state.
+docker stop paperclip >/dev/null 2>&1 || true
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 node - <<'JS' > /tmp/caysoc-hb-plan.json
 const base = process.env.CAYSOC_PAPERCLIP_URL || 'http://127.0.0.1:3100';
@@ -61,4 +64,10 @@ docker exec -u node -e CAYSOC_HEARTBEAT_INTERVAL_SEC="$INTERVAL_SEC" "$CONTAINER
 docker exec -u node "$CONTAINER" sh -c "$BIN/pg_ctl -D $PGDATA stop -m fast >/dev/null"
 docker rm -f "$CONTAINER" >/dev/null
 rm -f /tmp/caysoc-hb-plan.json /tmp/caysoc-hb-stagger.js
+# Bring Paperclip back; it restarts its own embedded Postgres.
+docker start paperclip >/dev/null
+for i in $(seq 1 40); do
+  if curl -fsS -m 5 http://127.0.0.1:3100/api/health >/dev/null 2>&1; then echo "Paperclip healthy after $i checks"; break; fi
+  sleep 5
+done
 echo "heartbeats staggered"
