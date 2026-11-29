@@ -578,6 +578,24 @@ change). At the time of writing only one of three verification heartbeats comple
 limited routes still throttle — so per-agent diversity spreads load but does not remove the need
 for a credited provider.
 
+## llama.cpp fallback (2026-11-29)
+
+llama.cpp is installed at `~/llama.cpp` (binary `build/bin/llama-server`). Two GGUFs were copied
+from the operator workstation into `~/llama.cpp/models/active/`:
+`qwen2.5-coder-7b-q3.gguf` (3.6 GB) and `llama3.2-1b.gguf` (1.3 GB). The server runs on
+**127.0.0.1:8085** with `-c 32768 -t 8 --no-webui` and a `@reboot` crontab entry for persistence.
+
+OpenCode exposes it as the custom provider `llamacpp/llama3.2-1b`
+(`http://127.0.0.1:8085/v1`), so any agent can be switched to it as a local last-resort fallback.
+The 7B model is available for a future GPU/host with more CPU; the 1B responds in ~2 s on short
+prompts. **But** OpenCode's agent prompt is ~12k tokens and llama.cpp processes it at only ~17
+tokens/s on this host — roughly 12 minutes per call — so it cannot complete an agent run within
+the 600 s timeout. It is installed and reachable as a fallback, not a working primary model.
+
+Related hardening: the OpenJarvis Ollama container was bound to `0.0.0.0:11434`; its compose
+(`~/OpenJarvis/deploy/docker/docker-compose.yml`) now maps `127.0.0.1:11434:11434`, preserving
+the private-only posture. A backup of the compose is `docker-compose.yml.before-loopback`.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
