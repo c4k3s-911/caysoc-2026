@@ -618,6 +618,18 @@ last-resort provider, but it needs a tool-capable model and more CPU/GPU before 
   ("All models exhausted"). The direct `deepseek` provider was re-added to Paperclip's OpenCode
   config (`deepseek/deepseek-v4-pro`, `deepseek/deepseek-flash`) so it works once the key is topped up.
 
+### FreeLLMAPI / DeepSeek access from Windows (2026-11-30)
+
+`127.0.0.1` on the Windows machine is not the VPS — that is why the browser shows
+`ERR_CONNECTION_REFUSED`. The WSL tunnel (`deploy/private/tunnel-wsl.sh`) now also forwards port
+**3001**, so FreeLLMAPI (and its DeepSeek model catalog) is reachable at
+`http://172.25.227.200:3001` from Windows. Paperclip and the dashboard remain on
+`http://172.25.227.200:3100` and `http://172.25.227.200:4310`.
+
+The DeepSeek models still cannot generate: the direct key reports `Insufficient Balance` and
+FreeLLMAPI reports "No candidate model has a configured, usable provider key". The models are
+listed and the provider is configured — a credited key is the only remaining step.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
