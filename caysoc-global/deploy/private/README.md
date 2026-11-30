@@ -706,6 +706,20 @@ Additive extension of the SA upgrade — no status or trigger changes:
 Scam Watch remains the only enabled new routine. Zola Mabaso's transient model-exhaustion
 error was cleared; all 11 agents idle.
 
+### Live end-to-end proof (2026-11-30, before the 18:00 pulse)
+
+- Probed allowlisted SA feeds from the host: `https://www.iol.co.za/rss` → 200; added
+  `www.iol.co.za` to the host `run.sh` allowlist.
+- Found and fixed a real bug: urllib does not follow HTTP 308, which the IOL feed issues.
+  `_fetch_feed` now handles 308 explicitly with a depth-bounded (`<=5`) scope-revalidated hop.
+- Full chain executed live on the host: real feed intake → 3 hash-linked, redacted signals →
+  `classify-signal` (ZAR 25,000) → `pivot-tree` → `evidence-export` (3 records) →
+  `compliance-gap-check` (5 gaps, correctly flagging missing approvals/categories) →
+  `publish-pulse` **refused** because no approvers are configured.
+- Verified feed URL embedded in both routine prompts (`VERIFIED_FEED`); Scam Watch rev 8,
+  Evidence Freshness Gate rev 6. Triggers unchanged (on / off).
+- Gate still closed: 16:22 SAST, no 18:00 pulse yet, SA Current-Affairs Intake still paused.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
