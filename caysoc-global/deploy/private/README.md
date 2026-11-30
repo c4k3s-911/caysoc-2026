@@ -755,6 +755,24 @@ other 3 paused with disabled triggers). Clock was 16:35 SAST — 18:00 pulse not
   `Infrastructure & Utility Risk Watch` (`73047c76…`).
 - 11 agents, 0 errors. No other status or trigger changed.
 
+## 600s timeout remediation (2026-11-30, after the 18:00 pulse)
+
+`adapter result JSON` showed `stopReason: timeout`, `timeoutSource: config`,
+`effectiveTimeoutSec: 600`, with a fresh session and a newly created workspace on every
+run — the heavy path, not a provider refusal. All repeated timeouts clustered on
+**Sipho Nkosi** (`848b4f06`, `freellmapi/kilo-auto`), whose `CAY-360` (audit pack) was
+blocked; Naledi had two older timeouts. Fix applied, scoped to two agents:
+
+- Sipho cleared and moved to **`freellmapi/free-router`** (a different working route),
+  timeout 600 / grace 60 unchanged.
+- Nomsa's stale **240/30** config raised to the fleet standard **600/60**.
+- `CAY-360` requeued as `todo` with a **light DoD**: one `compliance-gap-check` call and one
+  short INTERNAL comment with only `gap_count` + `gaps_by_code`, no export/artifact.
+- `CAY-358` had no assignee; assigned to Khaya. It was picked up immediately.
+
+Verified: Sipho `idle / free-router / 600 / 60`, Nomsa `idle / 600 / 60`,
+CAY-358 `in_progress`, CAY-360 `todo`, 11 agents 0 errors. No routine or trigger changed.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
