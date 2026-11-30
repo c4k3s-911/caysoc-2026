@@ -666,8 +666,15 @@ Applied without changing any existing goal title/status, routine, agent config o
 - 4 low-priority outcome tasks CAY-347…350 with explicit "no new issues" Definitions of Done; all were
   picked up by the normal heartbeat flow and are `in_progress`, confirming seamless integration.
 
-Verification: 11 agents, no error states, 5 goals, 5 projects, 7 routines (3 original active, 4 new paused),
+Verification: 11 agents, no error states, 5 goals, 5 projects, 7 routines,
 no change to the always-on heartbeat/model config. Enable the new triggers only after the tasks complete cleanly.
+
+Follow-up (same day): CAY-347, CAY-348 and CAY-349 are `done`; CAY-350 is `in_progress`.
+Naledi and Sipho were cleared and pointed at working FreeLLMAPI routes (`claude-haiku-4-5`,
+`kilo-auto`) to unblock their tasks. **Only one new routine was enabled**: SA Scam Pattern Watch
+(`0 6,12,18 * * *` SAST), whose owner Anele completed CAY-347 cleanly. The other three new
+routines remain paused with disabled triggers. CAY-349 was closed by operator with a documented
+compliance-gap result after its agent run succeeded without picking it up.
 
 ## Secrets / governance
 
