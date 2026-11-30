@@ -720,6 +720,29 @@ error was cleared; all 11 agents idle.
   Evidence Freshness Gate rev 6. Triggers unchanged (on / off).
 - Gate still closed: 16:22 SAST, no 18:00 pulse yet, SA Current-Affairs Intake still paused.
 
+## Portfolio staged into Paperclip (2026-11-30)
+
+Source brainstorm: `D:\Projects\0xsec.za\ESISWENI-PORTFOLIO-BRAINSTORM.md` (7 projects:
+Esisweni, Ukhusela, Indhlovu, Isivikelo, Ubungqina, Ukuhlonza, Umkhonto), derived from
+`D:\Projects\malware_showcase` behaviour families and the three CVs of Caylin Crestin Julius.
+The showcase is treated as a **study artefact**; every project converts it into detection,
+hardening, evidence and governance — no offensive payload is a deliverable.
+
+Additive workspace changes, all idempotent by title:
+
+- 3 new goals: *Telecom critical-infrastructure telemetry resilience* (`8f705e6a…`),
+  *Ransomware & continuity readiness for state entities* (`da6a370e…`),
+  *Authorised assessment governance* (`d7a1194c…`). Totals: 8 goals.
+- 5 low-priority outcome tasks CAY-357…361 with explicit "no new issues" Definitions of Done,
+  mapped to existing projects. Two picked up immediately by the normal heartbeat flow.
+- 3 company skills imported from the Paperclip data volume (`/paperclip/skills/…`):
+  `esisweni-passive-intake`, `telecom-telemetry-rca`, `authorised-assessment-governance`.
+  Host path `~/caysoc/skills/…` was invisible to the container; the volume path works.
+  Totals: 8 skills.
+
+Verification: 11 agents, 0 errors; 7 routines unchanged (3 original active, Scam Watch active,
+other 3 paused with disabled triggers). Clock was 16:35 SAST — 18:00 pulse not yet due.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
