@@ -606,6 +606,18 @@ processing is ~17 tokens/s, so a longer timeout cannot rescue it. Zola was resto
 `freellmapi/kilo-auto` with `timeoutSec: 600`. llama.cpp remains installed and configured as a
 last-resort provider, but it needs a tool-capable model and more CPU/GPU before agents can use it.
 
+## 2026-11-30 access repair
+
+- The browser timeout on `172.25.227.200` was the WSL SSH tunnel, not Paperclip — the container
+  was healthy. Restarted `deploy/private/tunnel-wsl.sh`; Paperclip and dashboard return 200.
+- `openmausbot-computer` had exited; started again (healthy).
+- `freellmapi-freellmapi-1` had been recreated on `0.0.0.0:3001`; `~/Downloads/freellmapi/.env`
+  was set back to `HOST_BIND=127.0.0.1` and the container recreated on loopback.
+- DeepSeek is **not a container**. Six DeepSeek models appear in FreeLLMAPI's catalog, but both the
+  direct key (`DEEPSEEK_API_KEY`) and FreeLLMAPI's DeepSeek routes report no usable/credited key
+  ("All models exhausted"). The direct `deepseek` provider was re-added to Paperclip's OpenCode
+  config (`deepseek/deepseek-v4-pro`, `deepseek/deepseek-flash`) so it works once the key is topped up.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
