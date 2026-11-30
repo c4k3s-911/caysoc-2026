@@ -652,6 +652,23 @@ read from the service's SQLite `settings.unified_api_key` (that key rotates; re-
 catalog goes empty). Changing the env file requires **recreating** the aggregator container —
 `docker restart` does not reload env files.
 
+## SA-focused additive upgrade (2026-11-30)
+
+Applied without changing any existing goal title/status, routine, agent config or model:
+
+- Existing 3 goal descriptions extended with explicit outcome statements (no rename).
+- 2 new outcome goals: **Protect South Africans from impersonation fraud**, **POPIA-ready evidence discipline**.
+- 1 new project: **SA Impersonation & Scam Watch** (passive, redacted, governed).
+- 4 new SA routines, each **paused** with **disabled triggers** so they add no load yet:
+  SA Current-Affairs Intake (07:00 SAST daily), SA Scam Pattern Watch (06/12/18 SAST),
+  Infrastructure & Utility Risk Watch (Tue 09:00 SAST), Evidence Freshness Gate (08:00 SAST daily).
+  Existing 3 routines remain active and unchanged.
+- 4 low-priority outcome tasks CAY-347…350 with explicit "no new issues" Definitions of Done; all were
+  picked up by the normal heartbeat flow and are `in_progress`, confirming seamless integration.
+
+Verification: 11 agents, no error states, 5 goals, 5 projects, 7 routines (3 original active, 4 new paused),
+no change to the always-on heartbeat/model config. Enable the new triggers only after the tasks complete cleanly.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
