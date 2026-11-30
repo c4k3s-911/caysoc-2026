@@ -14,6 +14,7 @@ import opsRoutes from './ops/routes.js';
 import assetsRoutes from './assets/routes.js';
 import complianceRoutes from './compliance/routes.js';
 import llmProxyRoutes from './llmproxy/routes.js';
+import harnessRoutes from './harness/routes.js';
 import communityRoutes from './community/routes.js';
 import riskRoutes from './risk/routes.js';
 
@@ -160,6 +161,8 @@ app.use('/api/csg/compliance', complianceRoutes);
 app.use('/api/csg/community', communityRoutes);
 app.use('/api/csg/risk', riskRoutes);
 app.use('/api/csg/llm', llmProxyRoutes);
+app.use('/api/csg/harness', harnessRoutes);
+app.get('/harness', (_req, res) => res.sendFile(path.join(__dirname, '../public/harness.html')));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/api/csg/dashboard/live' });

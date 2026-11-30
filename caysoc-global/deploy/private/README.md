@@ -630,6 +630,15 @@ The DeepSeek models still cannot generate: the direct key reports `Insufficient 
 FreeLLMAPI reports "No candidate model has a configured, usable provider key". The models are
 listed and the provider is configured — a credited key is the only remaining step.
 
+## DeepSeek harness web UI (2026-11-30)
+
+`~/deepseek-harness` is a set of CLI audit scripts, not a web service — nothing listens on 127.0.0.1
+for it. A read-only viewer is now available at **http://172.25.227.200:4310/harness** (also
+`http://127.0.0.1:4310/harness` on the host). It lists and displays JSON reports from
+`~/deepseek-harness/audit_output` (mounted read-only into the aggregator at
+`/data/deepseek-harness/audit_output`), with no ability to trigger scans or offensive actions.
+API: `/api/csg/harness/summary` and `/api/csg/harness/report/:name`.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.

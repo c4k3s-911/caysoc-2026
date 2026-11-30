@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DeepSeek Harness — CaySoc Global</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121820;--line:#1e2a36;--ink:#e6edf3;--muted:#8b9bab;--green:#22c55e;--amber:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#13243a 0%,var(--bg) 60%);color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);background:#0d131a}
+  h1{font-size:17px;margin:0}.sub{color:var(--muted);font-size:12px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--muted);background:#101720}
+  .pill.live{color:var(--green);border-color:#1d5134}
+  main{max-width:1100px;margin:auto;padding:22px 24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+  td{padding:7px 6px;border-bottom:1px dashed var(--line);vertical-align:top}
+  button{cursor:pointer;background:#16324f;border:1px solid #255888;color:var(--ink);border-radius:8px;padding:6px 10px}
+  pre{white-space:pre-wrap;word-break:break-word;max-height:460px;overflow:auto;background:#0a1016;border:1px solid var(--line);border-radius:8px;padding:12px;font:11px/1.5 ui-monospace,monospace}
+  .govern{color:var(--amber)}
+</style>
+</head>
+<body>
+<header><div><h1>DeepSeek Harness</h1><div class="sub">CaySoc Global · read-only audit output viewer</div></div>
+<span class="pill live" id="state">● READ ONLY</span><span class="pill" id="count">—</span></header>
+<main>
+  <div class="card"><span class="govern">⚿ Governed / internal — this page cannot trigger scans or offensive actions.</span></div>
+  <div class="card"><table><thead><tr><th>Report</th><th>Modified</th><th>Size</th><th>Preview</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="card"><h3 style="margin-top:0">Report detail</h3><pre id="detail">Select a report…</pre></div>
+</main>
+<script>
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){
+  try{
+    const r = await fetch('/api/csg/harness/summary',{cache:'no-store'});
+    const d = await r.json();
+    document.getElementById('count').textContent = d.count + ' reports';
+    document.getElementById('rows').innerHTML = d.files.length
+      ? d.files.map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(String(f.modified).slice(0,19).replace('T',' '))}</td><td>${f.bytes}b</td>
+          <td><span class="sub">${esc(f.preview.slice(0,120))}</span></td><td><button data-f="${esc(f.name)}">View</button></td></tr>`).join('')
+      : '<tr><td colspan="5">No audit reports yet.</td></tr>';
+    document.querySelectorAll('button[data-f]').forEach(b=>b.addEventListener('click',async()=>{
+      const x = await fetch('/api/csg/harness/report/'+encodeURIComponent(b.dataset.f));
+      const t = await x.text();
+      try { document.getElementById('detail').textContent = JSON.stringify(JSON.parse(t),null,2); }
+      catch { document.getElementById('detail').textContent = t; }
+    }));
+  }catch(e){ document.getElementById('state').textContent='● UNAVAILABLE'; }
+}
+load(); setInterval(load,15000);
+</script>
+</body>
+</html>

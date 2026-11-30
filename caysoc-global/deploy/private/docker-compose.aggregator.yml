@@ -24,6 +24,7 @@ services:
       - /home/cx/caysoc/0days:/data/0days:ro
       - /home/cx/caysoc/governance-data:/data/governance
       - /proc:/host/proc:ro
+      - /home/cx/deepseek-harness/audit_output:/data/deepseek-harness/audit_output:ro
     # node_modules lives in the bind mount. npm ci wiped it and hung on the
     # registry during a 2026-11-29 incident; start node directly instead.
     command: node src/server.js
