@@ -680,12 +680,17 @@ compliance-gap result after its agent run succeeded without picking it up.
 
 Additive extension of the SA upgrade — no status or trigger changes:
 
-- **Routines wired**: `SA Scam Pattern Watch` (active, rev 6, trigger unchanged) and
-  `Evidence Freshness Gate` (paused, rev 4, trigger unchanged). Both descriptions now carry
-  explicit esisweni MCP operating instructions; the linked markdown description documents
-  synced automatically. Repathed from the Windows authoring path to the real host path
-  `/home/cx/caysoc/esisweni-mcp/esisweni_mcp.py` after confirming host agents cannot reach
-  `D:\Trixt001z`. Host verification: hostpath=true, winpath=false, triggers on/off unchanged.
+- **Routines wired**: `SA Scam Pattern Watch` (active, rev 7, trigger unchanged) and
+  `Evidence Freshness Gate` (paused, rev 5, trigger unchanged). Both descriptions now carry
+  **executable CLI** operating instructions; the linked markdown description documents
+  synced automatically (1188 / 692 bytes). Repathed from the Windows authoring path to the
+  real host path after confirming host agents cannot reach `D:\Trixt001z`.
+- **Integration correction**: Paperclip has **zero registered MCP tool gateways** and agents run
+  `opencode_local` (shell access, no MCP tools). Prompt instructions that said "call `scope()`"
+  could not execute. Added `cli.py` on the host at `~/caysoc/esisweni-mcp/cli.py` exposing all
+  eight tools as shell subcommands emitting JSON; verified `scope` and `compliance-gap-check`
+  live. Routine prompts now use `python3 ~/caysoc/esisweni-mcp/cli.py <command>`. Verified
+  `cli=true`, `doccli=true`, `mcpcall=false`, triggers on/off unchanged.
 - **New tool**: `compliance_gap_check(export_path, max_age_days, require_approval)` in
   `D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py` (authoring copy), deployed to the host at
   `~/caysoc/esisweni-mcp/` via `run.sh`. Host Python 3.10.12 already has `mcp`; `scope()` verified
