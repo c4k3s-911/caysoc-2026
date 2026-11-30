@@ -676,6 +676,25 @@ Naledi and Sipho were cleared and pointed at working FreeLLMAPI routes (`claude-
 routines remain paused with disabled triggers. CAY-349 was closed by operator with a documented
 compliance-gap result after its agent run succeeded without picking it up.
 
+## Esisweni governed intake (2026-11-30)
+
+Additive extension of the SA upgrade — no status or trigger changes:
+
+- **Routines wired**: `SA Scam Pattern Watch` (active, rev 5, trigger unchanged) and
+  `Evidence Freshness Gate` (paused, rev 3, trigger unchanged). Both descriptions now carry
+  explicit esisweni MCP operating instructions; the linked markdown description documents
+  synced automatically (1029 / 570 bytes).
+- **New tool**: `compliance_gap_check(export_path, max_age_days, require_approval)` in
+  `D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py`. Reads the routine's JSONL export (or the
+  local register via `ESISWENI_FRESHNESS_EXPORT`) and reports `MISSING_APPROVAL`,
+  `MISSING_EVIDENCE_HASH`, `STALE_EVIDENCE`, `UNCLASSIFIED_CATEGORY`, `INVALID_TIMESTAMP`.
+  Verified: 4 gaps detected on a synthetic stale record set, 0 on a fed clean export.
+- **One-pager**: `ESISWENI-ONE-PAGER.md` in this directory — drafted from the verified live
+  Paperclip state (company/goal/project/routine IDs, all CAY-347…350 done).
+
+Scam Watch remains the only enabled new routine. Zola Mabaso's transient model-exhaustion
+error was cleared; all 11 agents idle.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
