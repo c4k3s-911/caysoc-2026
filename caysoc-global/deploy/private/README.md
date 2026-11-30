@@ -743,6 +743,18 @@ Additive workspace changes, all idempotent by title:
 Verification: 11 agents, 0 errors; 7 routines unchanged (3 original active, Scam Watch active,
 other 3 paused with disabled triggers). Clock was 16:35 SAST — 18:00 pulse not yet due.
 
+## First 18:00 SAST pulse — gate cleared (2026-11-30)
+
+- `SA Scam Pattern Watch` fired at **18:00:06 SAST**: `status=issue_created`,
+  `failureReason=null`, trigger `f447da4a` (`0 6,12,18 * * *`), created **CAY-363**
+  assigned to Anele; issue reached **done** with no errors.
+- Gate rule (one routine at a time) then allowed exactly one more enable:
+  **`SA Current-Affairs Intake`** (`963d0a0c…`) is now **active** with trigger `a70d52ff`
+  (`0 7 * * *` SAST) **enabled**. Verified `active / on`, `lastTriggered=never`.
+- Still paused with disabled triggers: `Evidence Freshness Gate` (`84b0e97a…`),
+  `Infrastructure & Utility Risk Watch` (`73047c76…`).
+- 11 agents, 0 errors. No other status or trigger changed.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
