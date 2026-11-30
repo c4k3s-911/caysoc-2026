@@ -639,6 +639,19 @@ for it. A read-only viewer is now available at **http://172.25.227.200:4310/harn
 `/data/deepseek-harness/audit_output`), with no ability to trigger scans or offensive actions.
 API: `/api/csg/harness/summary` and `/api/csg/harness/report/:name`.
 
+## Full FreeLLMAPI model catalog (2026-11-30)
+
+`http://172.25.227.200:4310/models` lists **every model FreeLLMAPI exposes** (338 total, 91
+currently available), not just DeepSeek. It supports live search, available-only filtering, family
+grouping, a 30 s auto-refresh, and a **Probe** button that tests any model with a tiny prompt via
+`POST /api/csg/llm/catalog/probe` and reports success/latency/error. API: `/api/csg/llm/catalog`
+with `q`, `available`, `limit`, `refresh` parameters.
+
+The aggregator authenticates to FreeLLMAPI with `FREELLMAPI_KEY` in `~/caysoc/governance.env`,
+read from the service's SQLite `settings.unified_api_key` (that key rotates; re-sync it if the
+catalog goes empty). Changing the env file requires **recreating** the aggregator container —
+`docker restart` does not reload env files.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.

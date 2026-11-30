@@ -163,6 +163,7 @@ app.use('/api/csg/risk', riskRoutes);
 app.use('/api/csg/llm', llmProxyRoutes);
 app.use('/api/csg/harness', harnessRoutes);
 app.get('/harness', (_req, res) => res.sendFile(path.join(__dirname, '../public/harness.html')));
+app.get('/models', (_req, res) => res.sendFile(path.join(__dirname, '../public/models.html')));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/api/csg/dashboard/live' });
