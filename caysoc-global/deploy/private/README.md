@@ -773,6 +773,22 @@ blocked; Naledi had two older timeouts. Fix applied, scoped to two agents:
 Verified: Sipho `idle / free-router / 600 / 60`, Nomsa `idle / 600 / 60`,
 CAY-358 `in_progress`, CAY-360 `todo`, 11 agents 0 errors. No routine or trigger changed.
 
+### 19:04 SAST follow-up — transient route failures
+
+The 18:00 run completed (`completed:ok`), but two agents had errored since:
+Khaya on `claude-haiku-4-5` hit `Provider error (Qwen 3.8 27B): Cloudflare key must be in
+format account_id:api_token`; Zola on `kilo-auto` timed out at 600s. A live probe of all
+seven routes returned `ok` (265–4386 ms), confirming transient route flakiness rather than
+quota exhaustion. Fix, scoped to those two agents:
+
+- Khaya → `freellmapi/nemotron-3.5-lightning`; Zola → `freellmapi/claude-sonnet-4-5`;
+  errors cleared, both 600/60.
+- CAY-358 requeued `todo` with a light seven-line matrix DoD (no code, no artifact).
+
+Verified: both `idle`, **0 agent errors**, CAY-358/359/360 `todo`. Routine states unchanged:
+Scam Watch active/trigger on (one completed run), Current-Affairs Intake active/trigger on
+(`lastTriggered=never`, next 07:00 SAST), other two paused.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
