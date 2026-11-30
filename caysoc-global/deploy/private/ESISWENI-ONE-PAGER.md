@@ -44,8 +44,8 @@ Fund and stand up a **passive, governed signal-intake and evidence cell** for SA
 | `0d73542f-6408-4273-9564-bc2eb841014c` | CSG Ops Heartbeat | active | always-on |
 | `7f8d9211-4188-44ff-b516-26d1032cff07` | CSG Daily Status Digest | active | always-on |
 | `9f1280f4-a77a-4067-9a1e-53cb6c1f5778` | CSG Weekly Portfolio Review | active | always-on |
-| `0e24cc4d-7a36-4459-89c8-c262e135bf5b` | SA Scam Pattern Watch | active | wired to Esisweni intake, rev 5, trigger ON (`0 6,12,18 * * *` SAST) |
-| `84b0e97a-2509-44c9-b0d0-9f9c7b5cebe4` | Evidence Freshness Gate | paused | wired to `compliance_gap_check`, rev 3, trigger OFF |
+| `0e24cc4d-7a36-4459-89c8-c262e135bf5b` | SA Scam Pattern Watch | active | wired to Esisweni intake, rev 6, trigger ON (`0 6,12,18 * * *` SAST) |
+| `84b0e97a-2509-44c9-b0d0-9f9c7b5cebe4` | Evidence Freshness Gate | paused | wired to `compliance_gap_check`, rev 4, trigger OFF |
 | `963d0a0c-2515-4cbb-9b0c-5aec5d553f08` | SA Current-Affairs Intake | paused | trigger OFF |
 | `73047c76-ef04-4c7f-9686-d94599718f3f` | Infrastructure & Utility Risk Watch | paused | trigger OFF |
 
@@ -55,7 +55,7 @@ Fund and stand up a **passive, governed signal-intake and evidence cell** for SA
 
 ## Capability stack
 
-1. **Passive intake** — `esisweni` MCP server (`D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py`), same FastMCP surface as the existing `nmap-mcp`, `nuclei-mcp`, `burp-mcp`, `wireshark-mcp`. Reads allowlisted public HTTPS RSS/Atom feeds only. HTTPS, exact host allowlist, default port 443, no embedded credentials, DNS checked for non-public addresses, redirects re-validated. **No active probing, no writes to any target.**
+1. **Passive intake** — `esisweni` MCP server, authored at `D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py` and deployed on the private host at `/home/cx/caysoc/esisweni-mcp/esisweni_mcp.py` (launch via `run.sh`). Same FastMCP surface as the existing `nmap-mcp`, `nuclei-mcp`, `burp-mcp`, `wireshark-mcp`. Reads allowlisted public HTTPS RSS/Atom feeds only. HTTPS, exact host allowlist, default port 443, no embedded credentials, DNS checked for non-public addresses, redirects re-validated. **No active probing, no writes to any target.**
 2. **Redaction at intake** — emails, SA phone numbers, 13-digit SA IDs, account numbers and secrets are replaced before storage. Raw victim detail never enters an issue, comment or pulse.
 3. **Evidence chain** — SHA-256 over canonical record JSON, SAST timestamp, append-only per-signal records, hash-based dedupe. `evidence_export()` produces JSONL for the Thursday handoff.
 4. **Pivot methodology** — `pivot_tree()` yields six numbered pivots: tool, exact query syntax, expected output, next pivot, free/paid flagged. Corroborates a public signal; never produces a person dossier.

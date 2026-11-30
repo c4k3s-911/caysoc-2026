@@ -680,12 +680,18 @@ compliance-gap result after its agent run succeeded without picking it up.
 
 Additive extension of the SA upgrade — no status or trigger changes:
 
-- **Routines wired**: `SA Scam Pattern Watch` (active, rev 5, trigger unchanged) and
-  `Evidence Freshness Gate` (paused, rev 3, trigger unchanged). Both descriptions now carry
+- **Routines wired**: `SA Scam Pattern Watch` (active, rev 6, trigger unchanged) and
+  `Evidence Freshness Gate` (paused, rev 4, trigger unchanged). Both descriptions now carry
   explicit esisweni MCP operating instructions; the linked markdown description documents
-  synced automatically (1029 / 570 bytes).
+  synced automatically. Repathed from the Windows authoring path to the real host path
+  `/home/cx/caysoc/esisweni-mcp/esisweni_mcp.py` after confirming host agents cannot reach
+  `D:\Trixt001z`. Host verification: hostpath=true, winpath=false, triggers on/off unchanged.
 - **New tool**: `compliance_gap_check(export_path, max_age_days, require_approval)` in
-  `D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py`. Reads the routine's JSONL export (or the
+  `D:\Trixt001z\MCP\esisweni-mcp\esisweni_mcp.py` (authoring copy), deployed to the host at
+  `~/caysoc/esisweni-mcp/` via `run.sh`. Host Python 3.10.12 already has `mcp`; `scope()` verified
+  there. Evidence/results live in `~/caysoc/esisweni/{evidence,results}`; `ESISWENI_APPROVERS`
+  is intentionally unset on the host so `publish_pulse` refuses without a named human approver.
+  Reads the routine's JSONL export (or the
   local register via `ESISWENI_FRESHNESS_EXPORT`) and reports `MISSING_APPROVAL`,
   `MISSING_EVIDENCE_HASH`, `STALE_EVIDENCE`, `UNCLASSIFIED_CATEGORY`, `INVALID_TIMESTAMP`.
   Verified: 4 gaps detected on a synthetic stale record set, 0 on a fed clean export.
