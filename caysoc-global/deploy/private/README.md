@@ -789,6 +789,24 @@ Verified: both `idle`, **0 agent errors**, CAY-358/359/360 `todo`. Routine state
 Scam Watch active/trigger on (one completed run), Current-Affairs Intake active/trigger on
 (`lastTriggered=never`, next 07:00 SAST), other two paused.
 
+## 2026-12-01 overnight closeout
+
+Both live routines fired overnight: Scam Watch `lastTriggered=2026-12-01T10:00:08Z` (3 runs)
+and Current-Affairs Intake `lastTriggered=2026-12-01T05:00:07Z` (1 run), each `issue_created:ok`.
+Tasks CAY-357, CAY-358, CAY-360, CAY-361 and CAY-363 are **done**; CAY-359 remained `todo`.
+
+Two transient errors were cleared, scoped only to those agents:
+
+- Sipho (`free-router` timed out) → `freellmapi/auto`.
+- Nomsa (`nemotron-3-ultra-550b` server error) → `freellmapi/claude-sonnet-4-5`.
+- CAY-359 requeued with a light ISO-aligned checklist DoD (comment only).
+
+Gate rule then allowed exactly one more enable: **Evidence Freshness Gate**
+(`84b0e97a…`) is now **active** with trigger `cfe01eaf` (`0 8 * * *` SAST) **enabled**.
+Verified active/on. `Infrastructure & Utility Risk Watch` remains paused/off.
+
+Verified: 11 agents, 0 errors; 3 new routines live, 1 paused. Paperclip 200, aggregator 200.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
