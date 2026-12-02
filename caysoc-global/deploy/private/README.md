@@ -807,6 +807,22 @@ Verified active/on. `Infrastructure & Utility Risk Watch` remains paused/off.
 
 Verified: 11 agents, 0 errors; 3 new routines live, 1 paused. Paperclip 200, aggregator 200.
 
+## 2026-12-02 health check
+
+Yes — the system is working, with one transient incident handled:
+
+- All three enabled routines fired at their SAST times: Scam Watch 12:00 (6 runs),
+  Current-Affairs 07:00 (2 runs), **Evidence Freshness Gate 08:00 (1 run, `completed:ok`)**.
+  The Freshness Gate's first real run completed clean — `compliance_gap_check` is live.
+- Four agents (Zola, Anele, Nomsa, Thandi) hit the same upstream `Unexpected server error`.
+  All seven FreeLLMAPI routes probed `ok` (303–1973 ms), so this was transient provider
+  flakiness, not exhaustion. Errors cleared and routes **spread** so they don't fail together:
+  Zola → `kilo-auto`, Anele → `claude-opus-4-5`, Nomsa → `nemotron-3.5-lightning`,
+  Thandi → `claude-haiku-4-5`.
+- CAY-359 was `blocked` behind Nomsa; requeued `todo` with the light checklist DoD.
+- Verified: 11 agents, 0 errors, CAY-359 `todo`. Utility Watch remains paused/off — the
+  only routine not yet enabled, by design.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
