@@ -823,6 +823,28 @@ Yes — the system is working, with one transient incident handled:
 - Verified: 11 agents, 0 errors, CAY-359 `todo`. Utility Watch remains paused/off — the
   only routine not yet enabled, by design.
 
+## Route-health guard (2026-12-02) — fix for recurring transient agent errors
+
+Diagnosis: Esisweni itself was healthy (8 tools, 308 handling, allowlist, redaction, real
+evidence, detected gaps). Routine runs failed with `Execution issue moved to cancelled`
+because agents hit transient FreeLLMAPI `Unexpected server error` / timeouts before finishing.
+
+Fix: `~/caysoc/esisweni-mcp/route_guard.py` (authored at
+`D:\Trixt001z\MCP\esisweni-mcp\route_guard.py`), installed on the host cron:
+
+```
+*/10 * * * * /usr/bin/python3 /home/cx/caysoc/esisweni-mcp/route_guard.py >> /home/cx/caysoc/esisweni/route-guard.log 2>&1
+```
+
+Behaviour: for agents in `error` whose reason contains unexpected-server-error/timeout/
+rate-limit, it probes the catalog, picks a **different** working route, patches only
+`adapterConfig.model` (600/60 preserved), clears the error, and records a 10-minute
+per-agent cooldown in `~/caysoc/esisweni/route-guard-state.json`. Healthy agents, statuses,
+routines, triggers, goals and projects are never touched. Cron is `active`.
+
+Verified: first run rotated Naledi `claude-haiku-4-5` → `auto` from a real transient error;
+11 agents, 0 errors afterwards. Guard compiles clean. No fleet-wide config change.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
