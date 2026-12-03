@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# CaySoc private-access tunnel, run inside WSL.
-# Exposes Paperclip (3100), the dashboard (4310) and FreeLLMAPI (3001,
-# including its DeepSeek models) on the WSL IP only.
-# SSH to 192.168.100.19 is flaky: keep the tunnel alive with ServerAlive probes
-# and an automatic restart loop. Run with: bash tunnel-wsl.sh &
 set -eu
 export SSHPASS="${CAYSOC_SSH_PASSWORD:-0}"
 DST="${CAYSOC_SSH_HOST:-cx@192.168.100.19}"
@@ -18,7 +13,7 @@ while true; do
     -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
     -o ExitOnForwardFailure=yes \
     -N -L 4310:127.0.0.1:4310 -L 3100:127.0.0.1:3100 -L 3001:127.0.0.1:3001 \
-    "$DST" >> "$LOG" 2>&1
+    "$DST" >> "$LOG" 2>&1 || true
   echo "$(date -u) tunnel dropped, restarting in 5s" >> "$LOG"
   sleep 5
 done
