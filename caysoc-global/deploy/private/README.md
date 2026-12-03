@@ -845,6 +845,16 @@ routines, triggers, goals and projects are never touched. Cron is `active`.
 Verified: first run rotated Naledi `claude-haiku-4-5` → `auto` from a real transient error;
 11 agents, 0 errors afterwards. Guard compiles clean. No fleet-wide config change.
 
+## Tunnel recovery — fixed (2026-12-03)
+
+The tunnel dropped and was not recovering. Diagnosis: the loop script used
+`set -eu` and the `while true` body, so a failing `ssh` exit **exited the script**.
+
+Fix: added `|| true` to the ssh invocation inside the loop so a failed attempt only
+re-enters the loop (still 5 s backoff). Restarted via the canonical
+`deploy/private/tunnel-wsl.sh`; verified on the next cycle: Paperclip `3100 -> 200`,
+dashboard `4310 -> 200`, FreeLLMAPI `3001` auth-gated.
+
 ## Secrets / governance
 
 - `.env` is mode `600`, holds `BETTER_AUTH_SECRET` generated with `openssl rand -hex 32`.
